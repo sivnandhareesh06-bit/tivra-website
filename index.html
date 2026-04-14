@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TIVRA — Indian Music Collective</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Serif+Display:ital@0;1&family=Noto+Sans+Devanagari:wght@300;400;700&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --saffron: #FF6B1A;
+            --saffron-dim: #8b3a0e;
+            --turmeric: #F5C518;
+            --turmeric-dim: #7a6208;
+            --jade: #1A8B6B;
+            --ink: #080604;
+            --paper: #F5EFE0;
+            --warm: #120D08;
+            --muted: rgba(245, 239, 224, 0.45);
+            --line: rgba(245, 195, 24, 0.15);
+            --glass: rgba(245, 239, 224, 0.03);
+            --transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+        html { scroll-behavior: smooth; }
+
+        body {
+            background: var(--ink);
+            color: var(--paper);
+            font-family: 'DM Serif Display', serif;
+            overflow-x: hidden;
+            line-height: 1.6;
+            cursor: none;
+        }
+
+        /* ── UTILITIES ── */
+        .reveal { opacity: 0; transform: translateY(30px); transition: var(--transition); }
+        .reveal.vis { opacity: 1; transform: translateY(0); }
+        .reveal-l { opacity: 0; transform: translateX(-30px); transition: var(--transition); }
+        .reveal-l.vis { opacity: 1; transform: translateX(0); }
+
+        /* ── CURSOR ── */
+        #cur { position: fixed; width: 8px; height: 8px; background: var(--saffron); border-radius: 50%; pointer-events: none; z-index: 9999; transform: translate(-50%,-50%); mix-blend-mode: difference; }
+        #cur2 { position: fixed; width: 40px; height: 40px; border: 1px solid var(--saffron); border-radius: 50%; pointer-events: none; z-index: 9998; transform: translate(-50%,-50%); transition: transform 0.15s ease-out, opacity 0.3s ease; opacity: 0.5; }
+
+        /* ── GRAIN NOISE ── */
+        body::after {
+            content: ''; position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.05'/%3E%3C/svg%3E");
+            pointer-events: none; z-index: 8999; opacity: 0.6;
+        }
+
+        /* ── NAVIGATION ── */
+        nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 500;
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 1.5rem 2.5rem;
+            background: linear-gradient(to bottom, var(--ink), transparent);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255,107,26,0.05);
+        }
+        .nav-logo-wrap { display: flex; flex-direction: column; }
+        .nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 2rem; letter-spacing: 0.1em; color: var(--saffron); line-height: 1; }
+        .nav-deva { font-family: 'Noto Sans Devanagari', sans-serif; font-size: 0.7rem; color: var(--turmeric); opacity: 0.6; letter-spacing: 0.1em; }
+        
+        .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+        .nav-links a {
+            font-family: 'DM Mono', monospace; font-size: 0.65rem;
+            letter-spacing: 0.3em; text-transform: uppercase;
+            color: var(--muted); text-decoration: none;
+            transition: color 0.3s;
+        }
+        .nav-links a:hover { color: var(--saffron); }
+
+        .menu-toggle { display: none; background: none; border: none; color: var(--saffron); cursor: none; }
+
+        @media (max-width: 768px) {
+            .nav-links { display: none; }
+            .menu-toggle { display: block; }
+            nav { padding: 1rem 1.5rem; }
+        }
+
+        /* ── HERO ── */
+        #hero {
+            min-height: 100vh; display: grid; place-items: center;
+            position: relative; overflow: hidden;
+            background: radial-gradient(circle at 50% 50%, #150f0a 0%, var(--ink) 100%);
+        }
+
+        .deva-bg {
+            position: absolute; top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            font-size: clamp(150px, 25vw, 400px);
+            font-weight: 700;
+            color: rgba(255, 107, 26, 0.03);
+            white-space: nowrap;
+            pointer-events: none; user-select: none;
+            z-index: 1;
+        }
+
+        .waveform {
+            position: absolute; bottom: 0; left: 0; right: 0; height: 160px;
+            display: flex; align-items: flex-end; gap: 2px; padding: 0;
+            opacity: 0.15; z-index: 2;
+        }
+        .wv {
+            flex: 1; background: linear-gradient(to top, var(--saffron), var(--turmeric));
+            border-radius: 4px 4px 0 0;
+            animation: wvwave 2s ease-in-out infinite;
+            transform-origin: bottom;
+        }
+        @keyframes wvwave { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(1.8); } }
+
+        .hero-content {
+            position: relative; z-index: 10;
+            text-align: center; padding: 2rem;
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .hero-tag {
+            font-family: 'DM Mono', monospace; font-size: 0.7rem;
+            letter-spacing: 0.6em; color: var(--saffron); text-transform: uppercase;
+            margin-bottom: 2rem; opacity: 0; animation: fadeUp 1s ease 0.2s forwards;
+        }
+        .hero-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(5rem, 18vw, 15rem);
+            letter-spacing: 0.05em; line-height: 0.85;
+            background: linear-gradient(180deg, var(--paper) 40%, var(--saffron) 90%);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            opacity: 0; animation: fadeUp 1s ease 0.4s forwards;
+        }
+        .hero-deva-sub {
+            font-family: 'Noto Sans Devanagari', sans-serif;
+            font-size: clamp(1rem, 2.5vw, 1.5rem); font-weight: 300;
+            color: var(--turmeric); opacity: 0.8;
+            margin-top: 0.5rem; letter-spacing: 0.2em;
+            opacity: 0; animation: fadeUp 1s ease 0.6s forwards;
+        }
+        .hero-desc {
+            max-width: 580px; margin-top: 2.5rem;
+            font-size: clamp(1rem, 2vw, 1.25rem);
+            font-style: italic; font-weight: 300;
+            color: var(--muted); line-height: 1.8;
+            opacity: 0; animation: fadeUp 1s ease 0.8s forwards;
+        }
+        .hero-ctas {
+            display: flex; gap: 1.5rem; margin-top: 3.5rem; flex-wrap: wrap; justify-content: center;
+            opacity: 0; animation: fadeUp 1s ease 1s forwards;
+        }
+
+        .btn {
+            font-family: 'DM Mono', monospace; font-size: 0.7rem;
+            letter-spacing: 0.25em; text-transform: uppercase;
+            padding: 1.1rem 2.8rem; text-decoration: none;
+            display: inline-flex; align-items: center; gap: 0.8rem;
+            transition: var(--transition); cursor: none;
+            border-radius: 2px;
+        }
+        .btn-fill { background: var(--saffron); color: var(--ink); border: 1px solid var(--saffron); }
+        .btn-fill:hover { background: transparent; color: var(--saffron); transform: translateY(-3px); box-shadow: 0 10px 20px rgba(255,107,26,0.2); }
+        .btn-ghost { border: 1px solid rgba(245,239,224,0.2); color: var(--paper); }
+        .btn-ghost:hover { border-color: var(--saffron); color: var(--saffron); transform: translateY(-3px); }
+
+        .scroll-down {
+            position: absolute; bottom: 3rem; left: 50%; transform: translateX(-50%);
+            display: flex; flex-direction: column; align-items: center; gap: 0.8rem;
+            opacity: 0; animation: fadeUp 1s ease 1.4s forwards;
+        }
+        .scroll-down span { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.4em; color: var(--muted); text-transform: uppercase; }
+        .scroll-line { width: 1px; height: 60px; background: linear-gradient(to bottom, var(--saffron), transparent); animation: pulse 2s ease-in-out infinite; }
+
+        @keyframes pulse { 0%, 100% { opacity: 0.2; transform: scaleY(0.8); } 50% { opacity: 1; transform: scaleY(1.2); } }
+        @keyframes fadeUp { from { opacity: 0; transform: translateY(40px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ── SECTIONS ── */
+        .section { padding: 10rem 2rem; }
+        .section-inner { max-width: 1300px; margin: 0 auto; }
+        .sec-eyebrow {
+            font-family: 'DM Mono', monospace; font-size: 0.6rem;
+            letter-spacing: 0.5em; color: var(--saffron); text-transform: uppercase;
+            margin-bottom: 1.5rem; display: flex; align-items: center; gap: 1.5rem;
+        }
+        .sec-eyebrow::before { content: ''; display: block; width: 50px; height: 1px; background: var(--saffron); }
+        .sec-title {
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: clamp(3rem, 8vw, 6rem);
+            letter-spacing: 0.04em; line-height: 0.95;
+            color: var(--paper);
+        }
+        .sec-title em { color: var(--saffron); font-style: normal; }
+
+        hr.div { border: none; border-top: 1px solid var(--line); margin: 0; }
+
+        /* ── ARTISTS ── */
+        .members-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.5rem; margin-top: 4rem;
+        }
+        @media (max-width: 900px) { .members-grid { grid-template-columns: 1fr; } }
+
+        .member-card {
+            position: relative; overflow: hidden;
+            background: var(--glass);
+            padding: 4rem 2.5rem;
+            border: 1px solid var(--line);
+            transition: var(--transition);
+            cursor: none;
+        }
+        .member-card:hover { 
+            background: rgba(255, 107, 26, 0.04); 
+            border-color: var(--saffron);
+            transform: translateY(-10px);
+        }
+        .member-num {
+            font-family: 'Bebas Neue', sans-serif; font-size: 6rem;
+            color: rgba(255, 107, 26, 0.05); line-height: 0.8;
+            margin-bottom: 2rem; transition: var(--transition);
+        }
+        .member-card:hover .member-num { color: rgba(255, 107, 26, 0.12); }
+        .member-name { font-family: 'Bebas Neue', sans-serif; font-size: 2.8rem; letter-spacing: 0.05em; color: var(--paper); margin-bottom: 0.5rem; }
+        .member-role { font-family: 'DM Mono', monospace; font-size: 0.65rem; letter-spacing: 0.3em; color: var(--saffron); text-transform: uppercase; margin-bottom: 2rem; }
+        .member-desc { font-size: 1.05rem; line-height: 1.8; color: var(--muted); font-style: italic; }
+        .member-tags { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-top: 2rem; }
+        .tag { font-family: 'DM Mono', monospace; font-size: 0.55rem; letter-spacing: 0.1em; text-transform: uppercase; padding: 0.4rem 0.8rem; border: 1px solid rgba(245,239,224,0.1); color: var(--muted); border-radius: 20px; }
+        
+        .member-icon { position: absolute; bottom: 2rem; right: 2rem; opacity: 0.1; transition: var(--transition); }
+        .member-card:hover .member-icon { opacity: 0.4; transform: rotate(-5deg) scale(1.1); }
+
+        /* ── GENRES ── */
+        #genres { background: var(--warm); }
+        .genres-scroll { display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; cursor: grab; padding-bottom: 2rem; }
+        .genres-scroll::-webkit-scrollbar { display: none; }
+        .genre-item {
+            min-width: 280px; padding: 4rem 3rem;
+            border-right: 1px solid var(--line);
+            flex-shrink: 0; transition: var(--transition);
+            position: relative;
+        }
+        .genre-item:hover { background: rgba(255, 107, 26, 0.05); }
+        .genre-item::after { content: ''; position: absolute; bottom: 0; left: 0; width: 100%; height: 2px; background: var(--saffron); transform: scaleX(0); transition: var(--transition); }
+        .genre-item:hover::after { transform: scaleX(1); }
+        .genre-deva { font-family: 'Noto Sans Devanagari', sans-serif; font-size: 2.5rem; color: var(--turmeric); opacity: 0.3; margin-bottom: 1rem; }
+        .genre-name { font-size: 1.6rem; color: var(--paper); margin-bottom: 0.6rem; }
+        .genre-sub { font-family: 'DM Mono', monospace; font-size: 0.6rem; letter-spacing: 0.2em; color: var(--muted); text-transform: uppercase; }
+
+        /* ── FOOTER ── */
+        footer { padding: 4rem 2.5rem; background: var(--ink); border-top: 1px solid var(--line); display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 3rem; }
+        .footer-col h4 { font-family: 'Bebas Neue', sans-serif; font-size: 1.5rem; letter-spacing: 0.1em; color: var(--saffron); margin-bottom: 1rem; }
+        .footer-col p { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+        .footer-bottom { width: 100%; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--line); padding-top: 2rem; margin-top: 2rem; font-family: 'DM Mono', monospace; font-size: 0.55rem; color: rgba(245,239,224,0.2); text-transform: uppercase; letter-spacing: 0.2em; }
+    </style>
+</head>
+<body>
+
+    <div id="cur"></div>
+    <div id="cur2"></div>
+
+    <nav>
+        <div class="nav-logo-wrap">
+            <span class="nav-logo">TIVRA</span>
+            <span class="nav-deva">तीव्र — BIRMINGHAM</span>
+        </div>
+        <ul class="nav-links">
+            <li><a href="#members">Artists</a></li>
+            <li><a href="#genres">Universe</a></li>
+            <li><a href="#connect">Connect</a></li>
+        </ul>
+        <button class="menu-toggle">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+        </button>
+    </nav>
+
+    <section id="hero">
+        <div class="deva-bg">तीव्र</div>
+        <div class="waveform" id="waveform"></div>
+        <div class="hero-content">
+            <p class="hero-tag">An Indian Music Collective</p>
+            <h1 class="hero-title">TIVRA</h1>
+            <p class="hero-deva-sub">तीव्र — Intense · Sharp · Passionate</p>
+            <p class="hero-desc">The soulful confluence of Hindustani classical, cinematic Bollywood, and earthy folk. Three artists redefining the Indian soundscape.</p>
+            <div class="hero-ctas">
+                <a href="#members" class="btn btn-fill">Explore Collective</a>
+                <a href="#connect" class="btn btn-ghost">Book TIVRA</a>
+            </div>
+        </div>
+        <div class="scroll-down">
+            <span>Scroll</span>
+            <div class="scroll-line"></div>
+        </div>
+    </section>
+
+    <section class="section" id="members">
+        <div class="section-inner">
+            <div class="reveal">
+                <div class="sec-eyebrow">The Collective</div>
+                <h2 class="sec-title">Three paths.<br><em>One vibration.</em></h2>
+            </div>
+
+            <div class="members-grid">
+                <!-- ANINDITA -->
+                <div class="member-card reveal">
+                    <div class="member-num">01</div>
+                    <h3 class="member-name">Anindita</h3>
+                    <p class="member-role">Lead Vocals</p>
+                    <p class="member-desc">The melodic soul of TIVRA. A competition-winning vocalist whose voice traverses the intricate ragas of the North and the emotive power of modern ballads.</p>
+                    <div class="member-tags">
+                        <span class="tag">Classical</span><span class="tag">Bandish</span><span class="tag">Stage Master</span>
+                    </div>
+                    <div class="member-icon">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--saffron)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="22"></line></svg>
+                    </div>
+                </div>
+
+                <!-- SIVNAND -->
+                <div class="member-card reveal" style="transition-delay: 0.1s;">
+                    <div class="member-num">02</div>
+                    <h3 class="member-name">Sivnand</h3>
+                    <p class="member-role">Tabla · Vocals</p>
+                    <p class="member-desc">The rhythmic heartbeat. Advanced certified in Tabla with over 50 live performances, Sivnand grounds the collective with precision and complex rhythmic cycles.</p>
+                    <div class="member-tags">
+                        <span class="tag">Tabla</span><span class="tag">Rhythm</span><span class="tag">Vocalist</span>
+                    </div>
+                    <div class="member-icon">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--saffron)" stroke-width="1"><ellipse cx="12" cy="7" rx="8" ry="3"></ellipse><path d="M4 7c0 7 2 12 8 12s8-5 8-12"></path><ellipse cx="12" cy="7" rx="4" ry="1.5"></ellipse></svg>
+                    </div>
+                </div>
+
+                <!-- AKAASH -->
+                <div class="member-card reveal" style="transition-delay: 0.2s;">
+                    <div class="member-num">03</div>
+                    <h3 class="member-name">Akaash</h3>
+                    <p class="member-role">Keyboard · Harmonium · Media</p>
+                    <p class="member-desc">The architect of atmosphere. Akaash bridges the melodic textures of the keyboard and the soulful drones of the harmonium, while crafting TIVRA's visual identity through cinematic editing.</p>
+                    <div class="member-tags">
+                        <span class="tag">Keyboard</span><span class="tag">Harmonium</span><span class="tag">Director</span><span class="tag">Arranger</span>
+                    </div>
+                    <div class="member-icon">
+                        <svg width="80" height="80" viewBox="0 0 24 24" fill="none" stroke="var(--saffron)" stroke-width="1"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="6" y1="5" x2="6" y2="14"></line><line x1="10" y1="5" x2="10" y2="14"></line><line x1="14" y1="5" x2="14" y2="14"></line><line x1="18" y1="5" x2="18" y2="14"></line></svg>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="section" id="genres">
+        <div class="section-inner">
+            <div class="reveal">
+                <div class="sec-eyebrow">The Soundscape</div>
+                <h2 class="sec-title">A bridge between<br><em>worlds.</em></h2>
+            </div>
+            <div class="genres-scroll reveal" id="genreScroll" style="margin-top: 5rem;">
+                <div class="genre-item">
+                    <div class="genre-deva">शास्त्रीय</div>
+                    <div class="genre-name">Classical</div>
+                    <div class="genre-sub">Raga · Bandish · Taal</div>
+                </div>
+                <div class="genre-item">
+                    <div class="genre-deva">बॉलीवुड</div>
+                    <div class="genre-name">Bollywood</div>
+                    <div class="genre-sub">Retro · Modern · Filmi</div>
+                </div>
+                <div class="genre-item">
+                    <div class="genre-deva">लोकगीत</div>
+                    <div class="genre-name">Folk</div>
+                    <div class="genre-sub">Sufi · Baul · Regional</div>
+                </div>
+                <div class="genre-item">
+                    <div class="genre-deva">ग़ज़ल</div>
+                    <div class="genre-name">Ghazal</div>
+                    <div class="genre-sub">Poetry · Soul · Emotion</div>
+                </div>
+                <div class="genre-item">
+                    <div class="genre-deva">संगम</div>
+                    <div class="genre-name">Fusion</div>
+                    <div class="genre-sub">East Meets West</div>
+                </div>
+            </div>
+            <p style="font-family: 'DM Mono', monospace; font-size: 0.5rem; letter-spacing: 0.3em; color: rgba(255,255,255,0.2); margin-top: 1rem; text-transform: uppercase;">Drag to explore the universe</p>
+        </div>
+    </section>
+
+    <section class="section" id="connect">
+        <div class="section-inner" style="text-align: center;">
+            <div class="reveal">
+                <div class="sec-eyebrow" style="justify-content: center;">Booking & Collabs</div>
+                <h2 class="sec-title">Bring <em>TIVRA</em> to your stage.</h2>
+                <p style="max-width: 600px; margin: 2rem auto; color: var(--muted); font-style: italic;">From intimate house concerts to grand festivals, we bring the depth of Indian music to every performance.</p>
+                <div class="hero-ctas">
+                    <a href="mailto:tivra26@gmail.com" class="btn btn-fill">Email for Bookings</a>
+                    <a href="https://www.instagram.com/tivra2026/" target="_blank" class="btn btn-ghost">Instagram</a>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <div class="footer-col">
+            <h4>TIVRA</h4>
+            <p>तीव्र — The Collective</p>
+        </div>
+        <div class="footer-col">
+            <p>Birmingham, United Kingdom</p>
+            <p>Est. 2026</p>
+        </div>
+        <div class="footer-bottom">
+            <span>© 2026 Tivra Collective</span>
+            <span>Handcrafted for the Soul</span>
+        </div>
+    </footer>
+
+    <script>
+        // ── CURSOR ──
+        const cur = document.getElementById('cur');
+        const cur2 = document.getElementById('cur2');
+        let mx = 0, my = 0, rx = 0, ry = 0;
+
+        document.addEventListener('mousemove', e => {
+            mx = e.clientX;
+            my = e.clientY;
+            cur.style.left = mx + 'px';
+            cur.style.top = my + 'px';
+        });
+
+        function animCursor() {
+            rx += (mx - rx) * 0.15;
+            ry += (my - ry) * 0.15;
+            cur2.style.left = rx + 'px';
+            cur2.style.top = ry + 'px';
+            requestAnimationFrame(animCursor);
+        }
+        animCursor();
+
+        document.querySelectorAll('a, button, .genre-item').forEach(el => {
+            el.addEventListener('mouseenter', () => { cur2.style.transform = 'translate(-50%,-50%) scale(2)'; cur2.style.background = 'rgba(255,107,26,0.1)'; });
+            el.addEventListener('mouseleave', () => { cur2.style.transform = 'translate(-50%,-50%) scale(1)'; cur2.style.background = 'transparent'; });
+        });
+
+        // ── HERO WAVEFORM ──
+        const wf = document.getElementById('waveform');
+        for(let i=0; i<80; i++) {
+            const d = document.createElement('div');
+            d.className = 'wv';
+            d.style.height = (Math.random() * 80 + 20) + 'px';
+            d.style.animationDelay = (Math.random() * 2) + 's';
+            d.style.animationDuration = (1 + Math.random() * 1) + 's';
+            wf.appendChild(d);
+        }
+
+        // ── REVEAL OBSERVER ──
+        const observer = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if(entry.isIntersecting) entry.target.classList.add('vis');
+            });
+        }, { threshold: 0.1 });
+        document.querySelectorAll('.reveal, .reveal-l').forEach(el => observer.observe(el));
+
+        // ── GENRE DRAG ──
+        const gs = document.getElementById('genreScroll');
+        let isDown = false, startX, scrollLeft;
+        gs.addEventListener('mousedown', e => { isDown = true; startX = e.pageX - gs.offsetLeft; scrollLeft = gs.scrollLeft; });
+        gs.addEventListener('mouseleave', () => isDown = false);
+        gs.addEventListener('mouseup', () => isDown = false);
+        gs.addEventListener('mousemove', e => { if(!isDown) return; e.preventDefault(); const x = e.pageX - gs.offsetLeft; const walk = (x - startX) * 2; gs.scrollLeft = scrollLeft - walk; });
+    </script>
+</body>
+</html>
